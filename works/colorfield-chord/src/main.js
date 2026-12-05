@@ -11,6 +11,7 @@ const playBtn = document.getElementById("play");
 const resetBtn = document.getElementById("reset");
 const indicator = document.getElementById("indicator");
 const caption = document.getElementById("caption");
+const captionBtn = document.getElementById("caption-toggle");
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -80,7 +81,19 @@ const state = {
   time: 0,
   playing: true,
   complete: false,
+  captionHidden: false,
 };
+
+function renderCaption() {
+  caption.classList.toggle("show", state.complete && !state.captionHidden);
+  captionBtn.classList.toggle("available", state.complete);
+  captionBtn.classList.toggle("hidden-caption", state.captionHidden);
+  captionBtn.setAttribute("aria-pressed", String(state.captionHidden));
+  captionBtn.setAttribute("aria-label", state.captionHidden ? "show caption" : "hide caption");
+}
+
+// 완성된 동안에는 악보를 다 읽은 것으로 보고 스캔 줄을 감추며, 소리도 스캔의 감쇠·떨림 없이 온전히 울린다.
+const NEUTRAL_COLUMN = { black: 0, edgesNorm: 0, presence: VOICES.map(() => 1) };
 
 // 일곱 색이 모두 켜지고 번짐이 그림 전체를 덮으면 캡션이 올라오고 선율이 한 번 흐른다.
 const COMPLETE_RADIUS = 1.8;
@@ -89,11 +102,13 @@ function updateCompletion() {
   const allOn = state.families.every((f) => f.on);
   if (done && !state.complete) {
     state.complete = true;
-    caption.classList.add("show");
+    renderCaption();
+    audio?.scan(NEUTRAL_COLUMN, NEUTRAL_COLUMN.presence);
     audio?.playMelody();
   } else if (!allOn && state.complete) {
     state.complete = false;
-    caption.classList.remove("show");
+    renderCaption();
+    lastColumn = -1;
     audio?.stopMelody();
   }
 }
@@ -208,6 +223,10 @@ canvas.addEventListener("click", (e) => {
   if (f >= 0) toggle(f, uv);
 });
 playBtn.addEventListener("click", () => setPlaying(!state.playing));
+captionBtn.addEventListener("click", () => {
+  state.captionHidden = !state.captionHidden;
+  renderCaption();
+});
 resetBtn.addEventListener("click", () => {
   ensureAudio();
   reset();
@@ -220,7 +239,8 @@ function frame(t) {
   const dt = Math.min(0.1, (t - last) / 1000);
   last = t;
   state.time += dt;
-  state.scanAlpha = Math.min(1, state.scanAlpha + dt * 0.5);
+  const scanTarget = state.complete ? 0 : 1;
+  state.scanAlpha += Math.sign(scanTarget - state.scanAlpha) * Math.min(Math.abs(scanTarget - state.scanAlpha), dt * 0.5);
   // 번짐은 실제 경과 시간으로 잰다. 프레임이 느린 기기에서도 같은 속도로 퍼진다.
   const nowSec = t / 1000;
   for (const fam of state.families) fam.radius = Math.min(MAX_RADIUS, (nowSec - fam.start) * SPREAD_SPEED);
@@ -228,7 +248,7 @@ function frame(t) {
   if (state.playing) {
     state.scan = (state.scan + dt / SCAN_SECONDS) % 1;
     const c = Math.min(columns.length - 1, Math.floor(state.scan * columns.length));
-    if (audio && c !== lastColumn) {
+    if (audio && c !== lastColumn && !state.complete) {
       audio.scan(columns[c], columns[c].presence);
       lastColumn = c;
     }
