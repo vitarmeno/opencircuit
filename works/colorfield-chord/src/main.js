@@ -1,0 +1,193 @@
+import { VOICES } from "./voices.js";
+import { createVisual } from "./visual.js";
+import { createAudio } from "./audio.js";
+
+const SCAN_SECONDS = 64;
+const SPREAD_SPEED = 0.85;
+const MAX_RADIUS = 2.2;
+
+const canvas = document.getElementById("field");
+const playBtn = document.getElementById("play");
+const resetBtn = document.getElementById("reset");
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(src));
+    img.src = src;
+  });
+}
+
+function pixels(img, w, h) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h);
+  return g.getImageData(0, 0, w, h).data;
+}
+
+const [field, stems, painting, famImg, maskImg] = await Promise.all([
+  fetch("assets/field.json").then((r) => r.json()),
+  fetch("audio/stems.json").then((r) => r.json()),
+  loadImage("assets/painting.jpg"),
+  loadImage("assets/families.png"),
+  loadImage("assets/black-field.png"),
+]);
+
+// 스템은 미리 받아 두고, 오디오 컨텍스트는 첫 사용자 동작에서 연다(브라우저 자동재생 정책).
+const fetched = {};
+const stemsReady = Promise.all(
+  VOICES.map(async (v) => {
+    try {
+      const res = await fetch(stems[v.id]?.file ?? `audio/${v.id}.mp3`);
+      if (res.ok) fetched[v.id] = await res.arrayBuffer();
+    } catch { /* 합성음으로 대체 */ }
+  }),
+);
+
+const [W, H] = field.size;
+const famRGBA = pixels(famImg, W, H);
+const maskRGBA = pixels(maskImg, W, H);
+const paintRGBA = pixels(painting, W, H);
+const familyIds = new Uint8Array(W * H);
+const mask = new Uint8Array(W * H);
+for (let i = 0; i < W * H; i++) {
+  const v = famRGBA[i * 4];
+  familyIds[i] = v >= 240 ? 255 : Math.round(v / 32) * 32;
+  mask[i] = maskRGBA[i * 4];
+}
+
+// 열 프로필을 스캔에 쓰기 좋게 정규화: 경계 밀도는 최댓값 기준, 색상군 점유율은 색상군별 최댓값 기준.
+const maxEdges = Math.max(...field.columns.map((c) => c.edges));
+const famMax = VOICES.map((_, f) => Math.max(1e-4, ...field.columns.map((c) => c.fam[f])));
+const columns = field.columns.map((c) => ({
+  black: c.black,
+  edgesNorm: c.edges / maxEdges,
+  presence: c.fam.map((p, f) => p / famMax[f]),
+}));
+
+const visual = createVisual(canvas, { painting, mask, familyIds, mapSize: field.size, families: field.families });
+
+const state = {
+  families: VOICES.map(() => ({ on: false, origin: { x: 0.5, y: 0.5 }, radius: MAX_RADIUS })),
+  hover: -1,
+  scan: 0,
+  scanAlpha: 0,
+  time: 0,
+  playing: true,
+};
+
+let audio = null;
+let audioPending = null;
+function ensureAudio() {
+  if (!audioPending) {
+    audioPending = stemsReady
+      .then(() => createAudio({ voices: VOICES, stems, families: field.families, fetched }))
+      .then((a) => {
+        audio = a;
+        if (!state.playing) a.pause();
+        return a;
+      });
+  }
+  return audioPending;
+}
+
+function familyAt(uv) {
+  const x = Math.min(W - 1, Math.floor(uv.x * W));
+  const y = Math.min(H - 1, Math.floor(uv.y * H));
+  const id = familyIds[y * W + x];
+  return id === 255 ? -1 : id / 32;
+}
+
+// 클릭한 자리의 밝기를 그 색상군 안에서 견줘 옥타브를 정한다: 어두우면 아래, 밝으면 위.
+function octaveAt(uv, f) {
+  const cx = Math.floor(uv.x * W), cy = Math.floor(uv.y * H);
+  let sum = 0, n = 0;
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const x = cx + dx, y = cy + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const i = (y * W + x) * 4;
+      sum += Math.max(paintRGBA[i], paintRGBA[i + 1], paintRGBA[i + 2]) / 255;
+      n++;
+    }
+  }
+  const v = sum / n;
+  const { p20, median, p80 } = field.families[f].value;
+  if (v < (p20 + median) / 2) return -1;
+  if (v > (median + p80) / 2) return 1;
+  return 0;
+}
+
+function toggle(f, uv) {
+  const fam = state.families[f];
+  fam.on = !fam.on;
+  fam.origin = { ...uv };
+  fam.radius = 0;
+  const octave = octaveAt(uv, f);
+  ensureAudio().then((a) => {
+    if (!state.playing) setPlaying(true);
+    a.setVoice(f, fam.on, octave);
+  });
+}
+
+function reset() {
+  for (const fam of state.families) {
+    if (!fam.on) continue;
+    fam.on = false;
+    fam.origin = { x: 0.5, y: 0.5 };
+    fam.radius = 0;
+  }
+  state.scan = 0;
+  audio?.clear();
+}
+
+function setPlaying(on) {
+  state.playing = on;
+  playBtn.classList.toggle("paused", !on);
+  playBtn.setAttribute("aria-label", on ? "pause" : "play");
+  if (on) ensureAudio().then((a) => a.resume());
+  else audio?.pause();
+}
+
+canvas.addEventListener("pointermove", (e) => {
+  const uv = visual.toImageUV(e.clientX, e.clientY);
+  state.hover = uv ? familyAt(uv) : -1;
+  canvas.style.cursor = state.hover >= 0 ? "pointer" : "default";
+});
+canvas.addEventListener("pointerleave", () => { state.hover = -1; });
+canvas.addEventListener("click", (e) => {
+  const uv = visual.toImageUV(e.clientX, e.clientY);
+  if (!uv) return;
+  const f = familyAt(uv);
+  if (f >= 0) toggle(f, uv);
+});
+playBtn.addEventListener("click", () => setPlaying(!state.playing));
+resetBtn.addEventListener("click", () => {
+  ensureAudio();
+  reset();
+});
+window.addEventListener("resize", () => visual.resize());
+
+let last = performance.now();
+let lastColumn = -1;
+function frame(t) {
+  const dt = Math.min(0.1, (t - last) / 1000);
+  last = t;
+  state.time += dt;
+  state.scanAlpha = Math.min(1, state.scanAlpha + dt * 0.5);
+  for (const fam of state.families) fam.radius = Math.min(MAX_RADIUS, fam.radius + dt * SPREAD_SPEED);
+  if (state.playing) {
+    state.scan = (state.scan + dt / SCAN_SECONDS) % 1;
+    const c = Math.min(columns.length - 1, Math.floor(state.scan * columns.length));
+    if (audio && c !== lastColumn) {
+      audio.scan(columns[c], columns[c].presence);
+      lastColumn = c;
+    }
+  }
+  visual.draw(state);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
