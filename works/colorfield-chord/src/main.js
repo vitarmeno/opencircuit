@@ -9,6 +9,7 @@ const MAX_RADIUS = 2.2;
 const canvas = document.getElementById("field");
 const playBtn = document.getElementById("play");
 const resetBtn = document.getElementById("reset");
+const indicator = document.getElementById("indicator");
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -121,12 +122,12 @@ function octaveAt(uv, f) {
   return 0;
 }
 
-function toggle(f, uv) {
+function toggle(f, uv, octave = octaveAt(uv, f)) {
   const fam = state.families[f];
   fam.on = !fam.on;
   fam.origin = { ...uv };
   fam.radius = 0;
-  const octave = octaveAt(uv, f);
+  syncIndicator();
   ensureAudio().then((a) => {
     if (!state.playing) setPlaying(true);
     a.setVoice(f, fam.on, octave);
@@ -141,8 +142,32 @@ function reset() {
     fam.radius = 0;
   }
   state.scan = 0;
+  syncIndicator();
   audio?.clear();
 }
+
+// 하단 중앙 인디케이터: 색상환(= 5도 순환) 순서의 색 막대. 꺼진 색은 흐리고, 클릭하면 그림 클릭과 같다.
+// 인디케이터에서 켜면 그 색상군의 무게중심에서 번지고, 옥타브는 기본 음역 그대로다.
+const segments = field.families.map((f, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "seg";
+  b.setAttribute("aria-label", f.id);
+  b.style.setProperty("--c", `rgb(${f.color.map((c) => Math.round(c * 255)).join(",")})`);
+  b.addEventListener("click", () => toggle(i, { x: f.centroid[0], y: f.centroid[1] }, 0));
+  b.addEventListener("pointerenter", () => { state.hover = i; });
+  b.addEventListener("pointerleave", () => { if (state.hover === i) state.hover = -1; });
+  indicator.appendChild(b);
+  return b;
+});
+
+function syncIndicator() {
+  state.families.forEach((fam, i) => {
+    segments[i].classList.toggle("on", fam.on);
+    segments[i].setAttribute("aria-pressed", String(fam.on));
+  });
+}
+syncIndicator();
 
 function setPlaying(on) {
   state.playing = on;

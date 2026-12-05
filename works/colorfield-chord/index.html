@@ -23,10 +23,29 @@
     #play .icon-play { display: none; }
     #play.paused .icon-play { display: block; }
     #play.paused .icon-pause { display: none; }
+    .indicator {
+      position: fixed; left: 50%; bottom: 26px; height: 44px; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 2px; padding: 0 10px; box-sizing: border-box;
+      border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .seg {
+      position: relative; width: 36px; height: 44px; padding: 0; border: 0; background: none;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .seg::before {
+      content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px;
+      transform: translateY(-50%); border-radius: 2px; background: var(--c); opacity: 0.3;
+      transition: opacity 0.35s, height 0.35s, box-shadow 0.35s;
+    }
+    .seg:hover::before, .seg:focus-visible::before { opacity: 0.6; }
+    .seg:focus-visible { outline: none; }
+    .seg.on::before { opacity: 1; height: 4px; box-shadow: 0 0 10px var(--c); }
   </style>
 </head>
 <body>
   <canvas id="field"></canvas>
+  <div id="indicator" class="indicator" role="group" aria-label="colors"></div>
   <div class="controls">
     <button id="play" type="button" aria-label="pause">
       <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.4" height="12" rx="0.6" /><rect x="9.6" y="2" width="3.4" height="12" rx="0.6" /></svg>
