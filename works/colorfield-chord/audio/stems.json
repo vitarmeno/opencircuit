@@ -1,0 +1,65 @@
+{
+  "red": {
+    "file": "audio/red.mp3",
+    "detectedHz": 265.38,
+    "targetHz": 523.25,
+    "rate": 0.98584,
+    "gain": 1.474,
+    "durationSec": 29.99
+  },
+  "orange": {
+    "file": "audio/orange.mp3",
+    "detectedHz": 109.28,
+    "targetHz": 98,
+    "rate": 0.89674,
+    "gain": 0.67,
+    "durationSec": 30.04
+  },
+  "yellow": {
+    "file": "audio/yellow.mp3",
+    "detectedHz": 265.38,
+    "targetHz": 293.66,
+    "rate": 1.10657,
+    "gain": 2.58,
+    "durationSec": 30.04
+  },
+  "green": {
+    "file": "audio/green.mp3",
+    "detectedHz": 221.36,
+    "targetHz": 220,
+    "rate": 0.99385,
+    "gain": 1.052,
+    "durationSec": 30.04
+  },
+  "cyan": {
+    "file": "audio/cyan.mp3",
+    "detectedHz": 325.59,
+    "targetHz": 164.81,
+    "rate": 1.01239,
+    "gain": 1.715,
+    "durationSec": 30.04
+  },
+  "blue": {
+    "file": "audio/blue.mp3",
+    "detectedHz": 116.86,
+    "targetHz": 123.47,
+    "rate": 1.0566,
+    "gain": 0.856,
+    "durationSec": 29.99
+  },
+  "violet": {
+    "file": "audio/violet.mp3",
+    "detectedHz": 221.11,
+    "targetHz": 185,
+    "rate": 0.83669,
+    "gain": 0.691,
+    "durationSec": 30.04
+  },
+  "melody": {
+    "file": "audio/melody.mp3",
+    "inScale": 1,
+    "rate": 0.99364,
+    "gain": 1.058,
+    "durationSec": 30.04
+  }
+}

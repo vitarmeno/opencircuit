@@ -1,0 +1,50 @@
+{
+  "cyan": {
+    "id": "cyan",
+    "jobId": "88fc0cc1-03e7-45d5-b0c9-ebe327789f15",
+    "prompt": "Minimal ambient sound-art drone: one single sustained note, E3 (164.8 Hz), played by a smooth warm analog sine-wave synthesizer pad, glassy and soft. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
+    "creditCost": null
+  },
+  "red": {
+    "id": "red",
+    "jobId": "e7aeda77-20ce-49d5-9791-d44132cc03a7",
+    "prompt": "Minimal ambient sound-art drone: one single sustained note, C5 (523.3 Hz), played by bowed crotales and a soft glass harmonica, pure and luminous. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
+    "creditCost": null
+  },
+  "green": {
+    "id": "green",
+    "jobId": "24e67ae8-c423-4ece-867a-b978a20fe705",
+    "prompt": "Minimal ambient sound-art drone: one single sustained note, A3 (220.0 Hz), played by a soft reed organ (harmonium), gentle breathy bellows. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
+    "creditCost": null
+  },
+  "yellow": {
+    "id": "yellow",
+    "jobId": "d67cfe32-7ce2-42a1-85d3-a78ddbe8f099",
+    "prompt": "Minimal ambient sound-art drone: one single sustained note, D4 (293.7 Hz), played by a bowed vibraphone bar, thin shimmering metallic sine. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
+    "creditCost": null
+  },
+  "orange": {
+    "id": "orange",
+    "jobId": "6340b8f2-7e63-4ab6-b7ae-898a23fe588b",
+    "prompt": "Minimal ambient sound-art drone: one single sustained note, G2 (98.0 Hz), played by a low bowed cello, warm, felted and close. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
+    "creditCost": null
+  },
+  "blue": {
+    "id": "blue",
+    "jobId": "9a730c15-dbe3-4913-b25b-1a0b99ef1690",
+    "prompt": "Minimal ambient sound-art drone: one single sustained note, B2 (123.5 Hz), played by a deep soft pipe organ flue stop, dark and round. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
+    "creditCost": null
+  },
+  "violet": {
+    "id": "violet",
+    "jobId": "6a60d59c-0d1a-4fac-8417-a281c51a9d4b",
+    "prompt": "Minimal ambient sound-art drone: one single sustained note, F#3 (185.0 Hz), played by a breathy bass clarinet long tone, dusky and velvety. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
+    "creditCost": null
+  },
+  "melody": {
+    "id": "melody",
+    "jobId": "93bd9f36-6f76-4957-bd88-b301b44802f0",
+    "prompt": "A single slow, lyrical solo melody played on a celesta, in G major (Ionian) using only the seven notes G A B C D E F# — C natural, never C sharp, no modulation. One melodic line only: no accompaniment, no chords, no bass, no drums, no vocals. Sparse, contemplative phrases with silence between them, rubato around 60 BPM, ending on a long held G. Dry close-miked recording, no reverb.",
+    "creditCost": null
+  }
+}

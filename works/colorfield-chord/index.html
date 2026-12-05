@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>colorfield chord</title>
+  <link rel="icon" href="data:," />
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    #field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+    .controls { position: fixed; right: 28px; bottom: 26px; display: flex; gap: 12px; }
+    .controls button {
+      width: 44px; height: 44px; padding: 0; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(0, 0, 0, 0.55);
+      color: rgba(255, 255, 255, 0.78); cursor: pointer; display: grid; place-items: center;
+      transition: border-color 0.3s, color 0.3s, background 0.3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .controls button:hover, .controls button:focus-visible {
+      border-color: rgba(255, 255, 255, 0.7); color: #fff; outline: none;
+    }
+    .controls svg { width: 16px; height: 16px; fill: currentColor; }
+    #play .icon-play { display: none; }
+    #play.paused .icon-play { display: block; }
+    #play.paused .icon-pause { display: none; }
+    #caption-toggle { display: none; }
+    #caption-toggle.available { display: grid; animation: appear 1.6s ease both 1.2s; }
+    #caption-toggle .icon-off { display: none; }
+    #caption-toggle.hidden-caption .icon-on { display: none; }
+    #caption-toggle.hidden-caption .icon-off { display: block; }
+    @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+    .caption {
+      position: fixed; inset: auto 0 0 0; height: 41vh; min-height: 300px; pointer-events: none;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      color: #fff; -webkit-font-smoothing: antialiased;
+    }
+    .caption::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.72) 45%, rgba(0, 0, 0, 0.28) 78%, rgba(0, 0, 0, 0) 100%);
+      opacity: 0; transform: translateY(18%);
+      transition: opacity 3.2s ease, transform 4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .caption.show::before { opacity: 1; transform: none; }
+    .caption-text {
+      position: absolute; left: clamp(24px, 4vw, 56px); bottom: 96px;
+      width: min(64em, calc(100vw - 48px)); font-size: clamp(12px, 0.95vw, 13.5px);
+    }
+    .caption-text > * { opacity: 0; transform: translateY(10px); transition: opacity 1.2s ease, transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .caption.show .caption-text > * { opacity: 1; transform: none; transition-duration: 2.4s, 2.8s; }
+    .caption.show .head { transition-delay: 1.2s; }
+    .caption.show .statement { transition-delay: 2s; }
+    .head { display: flex; align-items: baseline; gap: 0.9em; margin-bottom: 1.1em; }
+    .title { margin: 0; font-size: 1.85em; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+    .medium { margin: 0; font-size: 0.9em; font-weight: 300; font-style: italic; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.62); }
+    .statement { column-count: 2; column-gap: 2.6em; }
+    .statement p {
+      margin: 0 0 0.7em; font-weight: 300; line-height: 1.75; letter-spacing: -0.005em;
+      color: rgba(255, 255, 255, 0.84); word-break: keep-all; break-inside: avoid;
+    }
+    .statement p:last-child { margin-bottom: 0; }
+    @media (max-width: 760px) { .statement { column-count: 1; } }
+    .indicator {
+      position: fixed; left: 50%; bottom: 26px; height: 44px; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 2px; padding: 0 10px; box-sizing: border-box;
+      border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .seg {
+      position: relative; width: 36px; height: 44px; padding: 0; border: 0; background: none;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .seg::before {
+      content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px;
+      transform: translateY(-50%); border-radius: 2px; background: var(--c); opacity: 0.3;
+      transition: opacity 0.35s, height 0.35s, box-shadow 0.35s;
+    }
+    .seg:hover::before, .seg:focus-visible::before { opacity: 0.6; }
+    .seg:focus-visible { outline: none; }
+    .seg.on::before { opacity: 1; height: 4px; box-shadow: 0 0 10px var(--c); }
+  </style>
+</head>
+<body>
+  <canvas id="field"></canvas>
+  <section id="caption" class="caption" aria-live="polite">
+    <div class="caption-text">
+      <div class="head">
+        <h1 class="title">외부로부터VIII</h1>
+        <p class="medium">oil on linen</p>
+      </div>
+      <div class="statement">
+        <p>밝거나 어두운 공간에서 아무것도 보이지 않을 때, 우리는 산재한 또는 정돈된 환경을 실마리로 사물과 공간의 형태나 자신이 처한 상황을 예측하려는 경향이 있다.</p>
+        <p>이처럼 사람은 자신이 속한 환경 속에서 능동적으로 구성을 바꾸기도 한다. 때로는 자신에 맞게 환경이 자연스레 바뀔 때도 있다. 어떤 인물•사물을 가까이하는가를 보면, 그 사람에 대해 정확히 알지 못하더라도 그의 성향과 방향성을 알 수 있다.</p>
+        <p>주위 환경과 상호작용하는 점에서, 나는 사람의 가시성은 외부로부터 비롯된다고 생각한다. 보이지 않는 생각과 범주로 구성된 누군가는, 그를 둘러싼 외부 요소 덕분에 비로소 보이기 시작한다고 볼 수 있다.</p>
+        <p>공간 속 사물로서 기능하던 이미지가 기존의 틀에서 벋어나, 세부적인 묘사를 잃고 예측될 수 있는 가능성을 얻었다. 나는 검은색면이 가진 가능성과 사람은 유사성이 있다고 생각한다.</p>
+      </div>
+    </div>
+  </section>
+  <div id="indicator" class="indicator" role="group" aria-label="colors"></div>
+  <div class="controls">
+    <button id="caption-toggle" type="button" aria-label="hide caption" aria-pressed="false">
+      <svg class="icon-on" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.2" width="12" height="1.6" rx="0.8" /><rect x="2" y="7.2" width="12" height="1.6" rx="0.8" /><rect x="2" y="11.2" width="7" height="1.6" rx="0.8" /></svg>
+      <svg class="icon-off" viewBox="0 0 16 16" aria-hidden="true"><g opacity="0.45"><rect x="2" y="3.2" width="12" height="1.6" rx="0.8" /><rect x="2" y="7.2" width="12" height="1.6" rx="0.8" /><rect x="2" y="11.2" width="7" height="1.6" rx="0.8" /></g><path d="M2.6 1.6l11.8 11.8-1.1 1.1L1.5 2.7z" /></svg>
+    </button>
+    <button id="play" type="button" aria-label="pause">
+      <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.4" height="12" rx="0.6" /><rect x="9.6" y="2" width="3.4" height="12" rx="0.6" /></svg>
+      <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6c0 .5.5.8.9.5l9-5.8c.4-.3.4-.8 0-1.1l-9-5.8c-.4-.2-.9 0-.9.6z" /></svg>
+    </button>
+    <button id="reset" type="button" aria-label="reset">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7.8.8 0 0 1 1.5.5A4 4 0 1 0 8 4v1.6c0 .4-.5.6-.8.3L4.7 3.6a.5.5 0 0 1 0-.7L7.2.6c.3-.3.8-.1.8.3v1.6z" /></svg>
+    </button>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
