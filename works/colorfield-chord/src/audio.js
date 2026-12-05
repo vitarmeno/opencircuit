@@ -239,7 +239,50 @@ export async function createAudio({ voices, stems, families, fetched }) {
     voiceNodes.forEach((node, i) => glide(node.presence.gain, 0.28 + 0.72 * Math.pow(presence[i], 0.7), 0.5));
   }
 
+  // 선율은 스캔 줄의 필터·떨림을 거치지 않고 화음 위에 또렷이 떠 있되, 잔향과 지연은 공유한다.
+  let melodyBuffer = null;
+  if (fetched.melody) {
+    try { melodyBuffer = await ctx.decodeAudioData(fetched.melody.slice(0)); } catch { /* 선율 없이 */ }
+  }
+  const melodyTune = stems.melody ?? { rate: 1, gain: 1 };
+  const melodyBus = ctx.createGain();
+  melodyBus.gain.value = 0;
+  const melodyDry = ctx.createGain();
+  melodyDry.gain.value = 0.7;
+  const melodyHall = ctx.createGain();
+  melodyHall.gain.value = 0.55;
+  const melodyDelay = ctx.createGain();
+  melodyDelay.gain.value = 0.18;
+  melodyBus.connect(melodyDry).connect(master);
+  melodyBus.connect(melodyHall).connect(hallIn);
+  melodyBus.connect(melodyDelay).connect(delayIn);
+  let melodySource = null;
+
+  function playMelody() {
+    if (!melodyBuffer) return;
+    stopMelody(0.05);
+    const s = ctx.createBufferSource();
+    s.buffer = melodyBuffer;
+    s.playbackRate.value = melodyTune.rate;
+    s.connect(melodyBus);
+    const t = now() + 0.4;
+    melodyBus.gain.cancelScheduledValues(now());
+    melodyBus.gain.setValueAtTime(Math.min(1.6, melodyTune.gain) * 0.8, t);
+    s.start(t);
+    melodySource = s;
+  }
+
+  function stopMelody(fade = 2.5) {
+    if (!melodySource) return;
+    melodyBus.gain.cancelScheduledValues(now());
+    melodyBus.gain.setValueAtTime(melodyBus.gain.value, now());
+    melodyBus.gain.setTargetAtTime(0, now(), fade / 4);
+    try { melodySource.stop(now() + fade); } catch { /* 이미 멈춤 */ }
+    melodySource = null;
+  }
+
   function clear() {
+    stopMelody();
     for (const i of [...active]) setVoice(i, false);
   }
 
@@ -249,6 +292,8 @@ export async function createAudio({ voices, stems, families, fetched }) {
     setVoice,
     scan,
     clear,
+    playMelody,
+    stopMelody,
     pause: () => ctx.suspend(),
     resume: () => ctx.resume(),
   };

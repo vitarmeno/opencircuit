@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { VOICES } from "../src/voices.js";
+import { MELODY_SCALE, VOICES } from "../src/voices.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SR = 22050;
@@ -103,5 +103,52 @@ for (const v of VOICES) {
   };
   const cents = 1200 * Math.log2(rate);
   console.log(`${v.id.padEnd(7)} 목표 ${v.pitch.padEnd(3)} ${v.hz.toFixed(1)}Hz  검출 ${f0.toFixed(1)}Hz  보정 ${cents >= 0 ? "+" : ""}${cents.toFixed(0)}센트  rms ${rms.toFixed(3)}`);
+}
+
+// 선율: 0.25초마다 가장 센 음을 10센트 단위로 찾아, 화음의 음 모음 밖 음 비율과 평균 조율 오차를 잰다.
+function goertzel(seg, f) {
+  const c = 2 * Math.cos((2 * Math.PI * f) / SR);
+  let s1 = 0, s2 = 0;
+  for (let i = 0; i < seg.length; i++) {
+    const s = seg[i] + c * s1 - s2;
+    s2 = s1;
+    s1 = s;
+  }
+  return s1 * s1 + s2 * s2 - c * s1 * s2;
+}
+
+const melodyFile = path.join(ROOT, "audio", "melody.mp3");
+if (fs.existsSync(melodyFile)) {
+  const x = decode(melodyFile);
+  const hop = Math.floor(SR / 4);
+  let inScale = 0, total = 0, centsSum = 0, loud = 0, loudN = 0;
+  for (let start = 0; start + hop <= x.length; start += hop) {
+    const seg = x.subarray(start, start + hop);
+    let r = 0;
+    for (const v of seg) r += v * v;
+    r = Math.sqrt(r / seg.length);
+    if (r < 0.01) continue;
+    let best = 0, bestM = 0;
+    for (let m = 48; m < 96; m += 0.1) {
+      const p = goertzel(seg, 440 * 2 ** ((m - 69) / 12));
+      if (p > best) { best = p; bestM = m; }
+    }
+    const note = Math.round(bestM);
+    if (MELODY_SCALE.includes(note % 12)) inScale += r;
+    total += r;
+    centsSum += (bestM - note) * 100 * r;
+    loud += r * r;
+    loudN++;
+  }
+  const cents = centsSum / total;
+  const rms = Math.sqrt(loud / loudN);
+  out.melody = {
+    file: "audio/melody.mp3",
+    inScale: +(inScale / total).toFixed(3),
+    rate: +(2 ** (-cents / 1200)).toFixed(5),
+    gain: +Math.min(4, 0.12 / Math.max(rms, 1e-4)).toFixed(3),
+    durationSec: +(x.length / SR).toFixed(2),
+  };
+  console.log(`melody  음 모음 안 ${(out.melody.inScale * 100).toFixed(0)}%  조율 ${cents >= 0 ? "+" : ""}${cents.toFixed(0)}센트  rms ${rms.toFixed(3)}`);
 }
 fs.writeFileSync(path.join(ROOT, "audio", "stems.json"), JSON.stringify(out, null, 2) + "\n");

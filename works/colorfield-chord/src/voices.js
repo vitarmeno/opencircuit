@@ -13,3 +13,15 @@ export const VOICES = [
   { id: "blue", pitch: "B2", midi: 47, timbre: "a deep soft pipe organ flue stop, dark and round" },
   { id: "violet", pitch: "F#3", midi: 54, timbre: "a breathy bass clarinet long tone, dusky and velvety" },
 ].map((v) => ({ ...v, hz: hz(v.midi) }));
+
+// 일곱 색이 모두 켜졌을 때 한 번 흐르는 선율. 화음과 같은 음 모음(G 장조 = C 리디안) 위에 놓인다.
+export const MELODY_SCALE = [7, 9, 11, 0, 2, 4, 6];
+export const MELODY = {
+  id: "melody",
+  prompt: [
+    "A single slow, lyrical solo melody played on a celesta, in G major (Ionian) using only the seven notes G A B C D E F# — C natural, never C sharp, no modulation.",
+    "One melodic line only: no accompaniment, no chords, no bass, no drums, no vocals.",
+    "Sparse, contemplative phrases with silence between them, rubato around 60 BPM, ending on a long held G.",
+    "Dry close-miked recording, no reverb.",
+  ].join(" "),
+};

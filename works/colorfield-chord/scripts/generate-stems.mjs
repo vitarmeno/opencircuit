@@ -1,10 +1,10 @@
-// APIFrame · ElevenLabs Music 으로 색상군마다 한 음짜리 드론 스템을 만든다.
-// 실행: APIFRAME_KEY=afk_... node scripts/generate-stems.mjs [red cyan ...]
-// 비용: 30초 이하 1곡 9크레딧 × 7색 = 63크레딧 ≈ $0.63 (2026-12 apiframe.ai/docs 기준)
+// APIFrame · ElevenLabs Music 으로 색상군마다 한 음짜리 드론 스템과, 모든 색이 켜질 때의 선율을 만든다.
+// 실행: APIFRAME_KEY=afk_... node scripts/generate-stems.mjs [red cyan ... melody]
+// 비용: 30초 이하 1곡 9크레딧 × (7색 + 선율) = 72크레딧 ≈ $0.72 (2026-12 apiframe.ai/docs 기준)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { VOICES } from "../src/voices.js";
+import { MELODY, VOICES } from "../src/voices.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = "https://api.apiframe.ai/v2";
@@ -17,6 +17,7 @@ if (!KEY) {
 }
 
 function prompt(v) {
+  if (v.prompt) return v.prompt;
   return [
     `Minimal ambient sound-art drone: one single sustained note, ${v.pitch} (${v.hz.toFixed(1)} Hz), played by ${v.timbre}.`,
     "The same pitch is held continuously from the first second to the last, with a slow breathing swell.",
@@ -62,7 +63,7 @@ async function generate(v) {
 }
 
 const only = process.argv.slice(2);
-const targets = VOICES.filter((v) => !only.length || only.includes(v.id));
+const targets = [...VOICES, MELODY].filter((v) => !only.length || only.includes(v.id));
 const logFile = path.join(ROOT, "audio", "generation.json");
 const log = fs.existsSync(logFile) ? JSON.parse(fs.readFileSync(logFile, "utf8")) : {};
 // ElevenLabs Music 는 동시에 2개까지만 받는다 (429 concurrent_limit_exceeded).

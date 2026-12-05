@@ -1,4 +1,4 @@
-import { VOICES } from "./voices.js";
+import { MELODY, VOICES } from "./voices.js";
 import { createVisual } from "./visual.js";
 import { createAudio } from "./audio.js";
 
@@ -10,6 +10,7 @@ const canvas = document.getElementById("field");
 const playBtn = document.getElementById("play");
 const resetBtn = document.getElementById("reset");
 const indicator = document.getElementById("indicator");
+const caption = document.getElementById("caption");
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -40,7 +41,7 @@ const [field, stems, painting, famImg, maskImg] = await Promise.all([
 // 스템은 미리 받아 두고, 오디오 컨텍스트는 첫 사용자 동작에서 연다(브라우저 자동재생 정책).
 const fetched = {};
 const stemsReady = Promise.all(
-  VOICES.map(async (v) => {
+  [...VOICES, MELODY].map(async (v) => {
     try {
       const res = await fetch(stems[v.id]?.file ?? `audio/${v.id}.mp3`);
       if (res.ok) fetched[v.id] = await res.arrayBuffer();
@@ -72,13 +73,30 @@ const columns = field.columns.map((c) => ({
 const visual = createVisual(canvas, { painting, mask, familyIds, mapSize: field.size, families: field.families });
 
 const state = {
-  families: VOICES.map(() => ({ on: false, origin: { x: 0.5, y: 0.5 }, radius: MAX_RADIUS })),
+  families: VOICES.map(() => ({ on: false, origin: { x: 0.5, y: 0.5 }, radius: MAX_RADIUS, start: -Infinity })),
   hover: -1,
   scan: 0,
   scanAlpha: 0,
   time: 0,
   playing: true,
+  complete: false,
 };
+
+// 일곱 색이 모두 켜지고 번짐이 그림 전체를 덮으면 캡션이 올라오고 선율이 한 번 흐른다.
+const COMPLETE_RADIUS = 1.8;
+function updateCompletion() {
+  const done = state.families.every((f) => f.on && f.radius >= COMPLETE_RADIUS);
+  const allOn = state.families.every((f) => f.on);
+  if (done && !state.complete) {
+    state.complete = true;
+    caption.classList.add("show");
+    audio?.playMelody();
+  } else if (!allOn && state.complete) {
+    state.complete = false;
+    caption.classList.remove("show");
+    audio?.stopMelody();
+  }
+}
 
 let audio = null;
 let audioPending = null;
@@ -126,7 +144,7 @@ function toggle(f, uv, octave = octaveAt(uv, f)) {
   const fam = state.families[f];
   fam.on = !fam.on;
   fam.origin = { ...uv };
-  fam.radius = 0;
+  fam.start = performance.now() / 1000;
   syncIndicator();
   ensureAudio().then((a) => {
     if (!state.playing) setPlaying(true);
@@ -139,7 +157,7 @@ function reset() {
     if (!fam.on) continue;
     fam.on = false;
     fam.origin = { x: 0.5, y: 0.5 };
-    fam.radius = 0;
+    fam.start = performance.now() / 1000;
   }
   state.scan = 0;
   syncIndicator();
@@ -203,7 +221,10 @@ function frame(t) {
   last = t;
   state.time += dt;
   state.scanAlpha = Math.min(1, state.scanAlpha + dt * 0.5);
-  for (const fam of state.families) fam.radius = Math.min(MAX_RADIUS, fam.radius + dt * SPREAD_SPEED);
+  // 번짐은 실제 경과 시간으로 잰다. 프레임이 느린 기기에서도 같은 속도로 퍼진다.
+  const nowSec = t / 1000;
+  for (const fam of state.families) fam.radius = Math.min(MAX_RADIUS, (nowSec - fam.start) * SPREAD_SPEED);
+  updateCompletion();
   if (state.playing) {
     state.scan = (state.scan + dt / SCAN_SECONDS) % 1;
     const c = Math.min(columns.length - 1, Math.floor(state.scan * columns.length));

@@ -17,7 +17,7 @@ python3 -m http.server 8000      # 또는 npx serve
 |---|---|
 | 색 구역 클릭 → 그 색이 클릭 지점에서 모든 색 구역으로 번진다 (양감=원본 밝기 유지) | 그 색의 음이 울리고 계속 지속된다 |
 | 다른 색 추가 → 선택한 색들이 색상환에서 가까운 자리를 나눠 물들인다 | 음이 더해져 화음이 된다 |
-| 일곱 색 모두 → 원본 그림 | C 리디안 일곱 음 전체 · 공간감 최대 |
+| 일곱 색 모두 → 원본 그림, 좌측 하단에 작품 캡션과 설명이 어두운 그라데이션과 함께 올라온다 | C 리디안 일곱 음 전체 · 공간감 최대 · 그 위로 선율이 한 번 흐른다 |
 | 선택한 색 다시 클릭 → 해제 | 그 음이 잔향 속으로 사라진다 |
 | 클릭한 자리가 그 색 안에서 어두우면 / 밝으면 | 한 옥타브 아래 / 위 |
 | 세로 스캔 줄 (64초에 한 번 왼→오) | 검은 색면이 많은 열은 작고 어둡게, 색면-검정 경계가 촘촘한 열(빗살)은 떨림이 빨라진다. 각 음은 그 열에 자기 색이 많을수록 커진다 |
@@ -38,17 +38,19 @@ python3 -m http.server 8000      # 또는 npx serve
 | `assets/families.png` | 색상군 맵 (값 = 색상군 번호 × 32, 255 = 검정) |
 | `assets/field.json` | 색상군별 색·면적·밝기 분포, 스캔용 열 프로필 |
 | `audio/*.mp3` | APIFrame · ElevenLabs Music 으로 만든 색상군별 드론 스템 (30초) |
+| `audio/melody.mp3` | 같은 방식으로 만든 첼레스타 선율. 화음과 같은 음 모음(G 장조) 안의 음만 쓴다 |
 | `audio/stems.json` | 스템의 실측 음높이와 보정 배속·게인 |
 
 ## 다시 만들기
 
 ```bash
 node scripts/analyze.mjs                                  # 그림 → 마스크·색상군·열 프로필 (ffmpeg 필요)
-APIFRAME_KEY=afk_... node scripts/generate-stems.mjs      # 7색 스템 생성, 약 63크레딧 ≈ $0.63
+APIFRAME_KEY=afk_... node scripts/generate-stems.mjs      # 7색 스템 + 선율 생성, 약 72크레딧 ≈ $0.72
 node scripts/tune-stems.mjs                               # 실측 음높이 → 보정값 (ffmpeg 필요)
 ```
 
 생성 음악은 요청한 음을 정확히 지키지 않습니다 (예: F#3 을 요청했는데 A3 이 나옴).
 `tune-stems.mjs` 가 실제 음높이를 재서 음이름이 맞도록 배속 보정값을 씁니다.
+선율은 음 모음 밖 음의 비율(`inScale`)과 조율 오차를 재므로, `inScale` 이 1 에 가깝지 않으면 다시 만드세요.
 한 색만 다시 만들려면 `generate-stems.mjs violet` 처럼 이름을 붙이세요.
 ElevenLabs Music 은 동시에 2개까지만 받으므로 스크립트가 2개씩 나눠 보냅니다.

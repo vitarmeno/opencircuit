@@ -40,5 +40,11 @@
     "jobId": "6a60d59c-0d1a-4fac-8417-a281c51a9d4b",
     "prompt": "Minimal ambient sound-art drone: one single sustained note, F#3 (185.0 Hz), played by a breathy bass clarinet long tone, dusky and velvety. The same pitch is held continuously from the first second to the last, with a slow breathing swell. No melody, no chord changes, no other notes, no rhythm, no percussion, no vocals. Dry close-miked recording, no reverb, steady tuning, constant texture, suitable for seamless looping.",
     "creditCost": null
+  },
+  "melody": {
+    "id": "melody",
+    "jobId": "93bd9f36-6f76-4957-bd88-b301b44802f0",
+    "prompt": "A single slow, lyrical solo melody played on a celesta, in G major (Ionian) using only the seven notes G A B C D E F# — C natural, never C sharp, no modulation. One melodic line only: no accompaniment, no chords, no bass, no drums, no vocals. Sparse, contemplative phrases with silence between them, rubato around 60 BPM, ending on a long held G. Dry close-miked recording, no reverb.",
+    "creditCost": null
   }
 }

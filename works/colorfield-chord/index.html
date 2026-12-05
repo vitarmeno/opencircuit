@@ -23,6 +23,34 @@
     #play .icon-play { display: none; }
     #play.paused .icon-play { display: block; }
     #play.paused .icon-pause { display: none; }
+    .caption {
+      position: fixed; inset: auto 0 0 0; height: 82vh; pointer-events: none;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      color: #fff; -webkit-font-smoothing: antialiased;
+    }
+    .caption::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.72) 38%, rgba(0, 0, 0, 0.3) 70%, rgba(0, 0, 0, 0) 100%);
+      opacity: 0; transform: translateY(18%);
+      transition: opacity 3.2s ease, transform 4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .caption.show::before { opacity: 1; transform: none; }
+    .caption-text {
+      position: absolute; left: clamp(24px, 4vw, 56px); bottom: 104px;
+      width: min(31em, calc(100vw - 48px)); font-size: clamp(12.5px, 1.05vw, 14px);
+    }
+    .caption-text > * { opacity: 0; transform: translateY(10px); transition: opacity 2.4s ease, transform 2.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .caption.show .caption-text > * { opacity: 1; transform: none; }
+    .caption.show .title { transition-delay: 1.2s; }
+    .caption.show .medium { transition-delay: 1.7s; }
+    .caption.show .statement { transition-delay: 2.4s; }
+    .title { margin: 0; font-size: 2.05em; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+    .medium { margin: 0.5em 0 2.1em; font-size: 0.86em; font-weight: 300; font-style: italic; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.62); }
+    .statement p {
+      margin: 0 0 0.95em; font-weight: 300; line-height: 1.9; letter-spacing: -0.005em;
+      color: rgba(255, 255, 255, 0.84); word-break: keep-all;
+    }
+    .statement p:last-child { margin-bottom: 0; }
     .indicator {
       position: fixed; left: 50%; bottom: 26px; height: 44px; transform: translateX(-50%);
       display: flex; align-items: center; gap: 2px; padding: 0 10px; box-sizing: border-box;
@@ -45,6 +73,18 @@
 </head>
 <body>
   <canvas id="field"></canvas>
+  <section id="caption" class="caption" aria-live="polite">
+    <div class="caption-text">
+      <h1 class="title">외부로부터VIII</h1>
+      <p class="medium">oil on linen</p>
+      <div class="statement">
+        <p>밝거나 어두운 공간에서 아무것도 보이지 않을 때, 우리는 산재한 또는 정돈된 환경을 실마리로 사물과 공간의 형태나 자신이 처한 상황을 예측하려는 경향이 있다.</p>
+        <p>이처럼 사람은 자신이 속한 환경 속에서 능동적으로 구성을 바꾸기도 한다. 때로는 자신에 맞게 환경이 자연스레 바뀔 때도 있다. 어떤 인물•사물을 가까이하는가를 보면, 그 사람에 대해 정확히 알지 못하더라도 그의 성향과 방향성을 알 수 있다.</p>
+        <p>주위 환경과 상호작용하는 점에서, 나는 사람의 가시성은 외부로부터 비롯된다고 생각한다. 보이지 않는 생각과 범주로 구성된 누군가는, 그를 둘러싼 외부 요소 덕분에 비로소 보이기 시작한다고 볼 수 있다.</p>
+        <p>공간 속 사물로서 기능하던 이미지가 기존의 틀에서 벋어나, 세부적인 묘사를 잃고 예측될 수 있는 가능성을 얻었다. 나는 검은색면이 가진 가능성과 사람은 유사성이 있다고 생각한다.</p>
+      </div>
+    </div>
+  </section>
   <div id="indicator" class="indicator" role="group" aria-label="colors"></div>
   <div class="controls">
     <button id="play" type="button" aria-label="pause">

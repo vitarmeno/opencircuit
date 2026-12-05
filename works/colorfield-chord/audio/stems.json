@@ -54,5 +54,12 @@
     "rate": 0.83669,
     "gain": 0.691,
     "durationSec": 30.04
+  },
+  "melody": {
+    "file": "audio/melody.mp3",
+    "inScale": 1,
+    "rate": 0.99364,
+    "gain": 1.058,
+    "durationSec": 30.04
   }
 }
